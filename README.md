@@ -1,8 +1,12 @@
-# 🏦 Boleto API — Backend em Go
+# Boleto API
 
-API REST para **emissão, consulta e transações de boletos** de cobrança
-(padrão FEBRABAN), escrita em Go com foco em **arquitetura limpa** e
-**segurança**.
+API REST para **emissão, consulta e transações de boletos** de cobrança (padrão
+FEBRABAN), escrita em Go com foco em **arquitetura limpa** e **segurança**.
+
+![Go](https://img.shields.io/badge/Go-1.23+-00ADD8?logo=go&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgx-336791?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-distroless-2496ED?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 > Gera o **código de barras (44 posições)** e a **linha digitável (47 posições)**
 > com os dígitos verificadores corretos (módulo 10 e módulo 11) e fator de
@@ -10,7 +14,18 @@ API REST para **emissão, consulta e transações de boletos** de cobrança
 
 ---
 
-## ✨ Recursos
+## Stack
+
+- **Go 1.23+** — linguagem principal
+- **PostgreSQL** (pgx) — persistência com queries parametrizadas
+- **JWT (HS256)** — autenticação
+- **bcrypt** — hash de senhas
+- **slog** — logs estruturados em JSON
+- **Docker** (imagem distroless nonroot) — superfície mínima em produção
+
+---
+
+## Recursos
 
 | Recurso | Descrição |
 |---|---|
@@ -27,7 +42,7 @@ API REST para **emissão, consulta e transações de boletos** de cobrança
 
 ---
 
-## 🏗️ Arquitetura (hexagonal / ports & adapters)
+## Arquitetura (hexagonal / ports & adapters)
 
 ```
 cmd/api                 → ponto de entrada (bootstrap, graceful shutdown)
@@ -42,21 +57,21 @@ internal/
   └── logger            → slog em JSON
 ```
 
-O **domínio** não conhece HTTP nem banco. Os **serviços** dependem de
-*interfaces* (portas), e o Postgres é apenas um *adapter* — trocável por outro
-banco ou por mocks em testes.
+O **domínio** não conhece HTTP nem banco. Os **serviços** dependem de *interfaces*
+(portas), e o Postgres é apenas um *adapter* — trocável por outro banco ou por
+mocks em testes.
 
 ---
 
-## 🔒 Decisões de segurança
+## Decisões de segurança
 
 - **SQL injection**: 100% das queries são parametrizadas (pgx), sem concatenação.
 - **Segredos**: apenas via ambiente; `.env` está no `.gitignore`. O boot recusa
   segredo JWT com menos de 32 bytes e senha de admin padrão em produção.
 - **Senhas**: hash **bcrypt**. Login não revela se o e-mail existe (anti-enumeração)
   e faz comparação de tempo constante mesmo quando o usuário não existe.
-- **JWT**: algoritmo fixado em HS256 (bloqueia ataque `alg=none`/troca de algoritmo),
-  com `exp`/`nbf`/`iss` validados.
+- **JWT**: algoritmo fixado em HS256 (bloqueia ataque `alg=none` / troca de
+  algoritmo), com `exp` / `nbf` / `iss` validados.
 - **Superfície mínima**: imagem final **distroless nonroot**, binário estático sem símbolos.
 - **DoS básico**: rate limit por IP, timeouts de leitura/escrita, corpo limitado a 1 MiB.
 - **Concorrência**: transições de status usam `UPDATE ... WHERE status='REGISTERED'`
@@ -64,7 +79,7 @@ banco ou por mocks em testes.
 
 ---
 
-## 🚀 Como rodar
+## Como rodar
 
 ### Opção A — Docker (recomendado)
 
@@ -88,19 +103,19 @@ go run ./cmd/api                  # sobe a API em :8080
 
 ---
 
-## 📡 Endpoints
+## Endpoints
 
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
 | `GET` | `/healthz` | — | Liveness |
 | `GET` | `/readyz` | — | Readiness (checa o banco) |
 | `POST` | `/api/v1/auth/login` | — | Login → JWT |
-| `POST` | `/api/v1/boletos` | ✅ | Emitir boleto |
-| `GET` | `/api/v1/boletos` | ✅ | Listar (`?status=&limit=&offset=`) |
-| `GET` | `/api/v1/boletos/{id}` | ✅ | Consultar |
-| `POST` | `/api/v1/boletos/{id}/pay` | ✅ | Registrar pagamento |
-| `POST` | `/api/v1/boletos/{id}/cancel` | ✅ | Cancelar |
-| `GET` | `/api/v1/boletos/{id}/transactions` | ✅ | Histórico |
+| `POST` | `/api/v1/boletos` | Sim | Emitir boleto |
+| `GET` | `/api/v1/boletos` | Sim | Listar (`?status=&limit=&offset=`) |
+| `GET` | `/api/v1/boletos/{id}` | Sim | Consultar |
+| `POST` | `/api/v1/boletos/{id}/pay` | Sim | Registrar pagamento |
+| `POST` | `/api/v1/boletos/{id}/cancel` | Sim | Cancelar |
+| `GET` | `/api/v1/boletos/{id}/transactions` | Sim | Histórico |
 
 ### Exemplo de uso (curl)
 
@@ -132,7 +147,7 @@ curl -s -X POST localhost:8080/api/v1/boletos/<id>/pay \
 
 ---
 
-## ⚠️ Notas importantes
+## Notas importantes
 
 - O **campo livre** do código de barras (25 posições) **varia por banco/carteira**.
   Aqui usamos um layout genérico e didático (`febraban.CampoLivrePadrao`). Para
@@ -144,15 +159,17 @@ curl -s -X POST localhost:8080/api/v1/boletos/<id>/pay \
 
 ---
 
-## 🧪 Testes
+## Testes
 
 ```bash
 go test ./... -race -count=1
 ```
 
-Cobrem o núcleo FEBRABAN: tamanhos (44/47), consistência dos DVs mod10 e fator
-de vencimento.
+Cobrem o núcleo FEBRABAN: tamanhos (44/47), consistência dos DVs mod10 e fator de
+vencimento.
 
-## 📄 Licença
+---
 
-MIT — use à vontade.
+## Licença
+
+Distribuído sob a licença MIT. Veja o arquivo [`LICENSE`](LICENSE) para detalhes.
