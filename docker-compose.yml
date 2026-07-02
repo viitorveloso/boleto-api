@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: boleto-db
+    environment:
+      POSTGRES_USER: boleto
+      POSTGRES_PASSWORD: boleto
+      POSTGRES_DB: boleto
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boleto -d boleto"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    container_name: boleto-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://boleto:boleto@db:5432/boleto?sslmode=disable
+      JWT_SECRET: dev-secret-troque-em-producao-com-32-bytes-ou-mais
+      API_ADMIN_EMAIL: admin@local
+      API_ADMIN_PASSWORD: admin123
+      APP_ENV: development
+      HTTP_PORT: "8080"
+      CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
