@@ -1,0 +1,30 @@
+# Binaries
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+boleto-api
+
+# Test / coverage
+*.test
+*.out
+coverage.*
+
+# Env & secrets — NUNCA commitar segredos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# Go
+vendor/
